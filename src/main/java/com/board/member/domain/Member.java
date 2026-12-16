@@ -19,14 +19,17 @@ public class Member extends BaseTimeEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private String loginId;
+
     private String email;
 
     private String password;
 
     private String nickname;
 
-    public static Member create(String email, String encodedPassword, String nickname) {
+    public static Member create(String loginId, String email, String encodedPassword, String nickname) {
         Member member = new Member();
+        member.loginId = loginId;
         member.email = email;
         member.password = encodedPassword;
         member.nickname = nickname;
