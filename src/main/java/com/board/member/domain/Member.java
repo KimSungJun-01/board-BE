@@ -24,4 +24,12 @@ public class Member extends BaseTimeEntity {
     private String password;
 
     private String nickname;
+
+    public static Member create(String email, String encodedPassword, String nickname) {
+        Member member = new Member();
+        member.email = email;
+        member.password = encodedPassword;
+        member.nickname = nickname;
+        return member;
+    }
 }
