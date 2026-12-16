@@ -22,6 +22,9 @@ public class MemberService {
 
     @Transactional
     public Long signup(SignupRequest request) {
+        if (memberRepository.existsByLoginId(request.loginId())) {
+            throw new BusinessException(MemberErrorCode.DUPLICATE_LOGIN_ID);
+        }
         if (memberRepository.existsByEmail(request.email())) {
             throw new BusinessException(MemberErrorCode.DUPLICATE_EMAIL);
         }
@@ -30,6 +33,7 @@ public class MemberService {
         }
 
         Member member = Member.create(
+                request.loginId(),
                 request.email(),
                 passwordEncoder.encode(request.password()),
                 request.nickname());
