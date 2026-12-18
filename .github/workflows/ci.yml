@@ -25,6 +25,7 @@ jobs:
     env:
       DB_USERNAME: root
       DB_PASSWORD: test
+      JWT_SECRET: ci-test-secret-key-must-be-at-least-32-bytes
 
     steps:
       - name: 코드 받기
