@@ -34,4 +34,8 @@ public class RefreshToken extends BaseTimeEntity {
         refreshToken.expiresAt = expiresAt;
         return refreshToken;
     }
+
+    public boolean isExpired(LocalDateTime now) {
+        return !expiresAt.isAfter(now);
+    }
 }
