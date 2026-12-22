@@ -68,4 +68,16 @@ public class AuthService {
 
         return jwtProvider.createAccessToken(savedToken.getMemberId());
     }
+
+    /**
+     * 이 기기의 Refresh Token만 지운다. 다른 기기의 로그인은 유지된다.
+     * 이미 발급된 Access Token은 지울 수 없어 만료(30분)까지 쓸 수 있다.
+     */
+    @Transactional
+    public void logout(String refreshToken) {
+        if (refreshToken == null) {
+            return;
+        }
+        refreshTokenRepository.deleteByToken(refreshToken);
+    }
 }
