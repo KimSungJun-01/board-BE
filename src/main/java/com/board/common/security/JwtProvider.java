@@ -31,4 +31,18 @@ public class JwtProvider {
                 .signWith(key)
                 .compact();
     }
+
+    /**
+     * Access Token의 서명과 만료를 검증하고 회원 id를 꺼낸다.
+     * 만료: ExpiredJwtException, 위조·형식 오류: JwtException을 던진다.
+     */
+    public Long getMemberId(String token) {
+        String subject = Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .getSubject();
+        return Long.valueOf(subject);
+    }
 }

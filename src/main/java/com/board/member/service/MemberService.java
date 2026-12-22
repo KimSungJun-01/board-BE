@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.board.common.exception.BusinessException;
 import com.board.member.domain.Member;
+import com.board.member.dto.MemberResponse;
 import com.board.member.dto.SignupRequest;
 import com.board.member.exception.MemberErrorCode;
 import com.board.member.repository.MemberRepository;
@@ -38,5 +39,11 @@ public class MemberService {
                 passwordEncoder.encode(request.password()),
                 request.nickname());
         return memberRepository.save(member).getId();
+    }
+
+    public MemberResponse getMember(Long memberId) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new BusinessException(MemberErrorCode.MEMBER_NOT_FOUND));
+        return MemberResponse.from(member);
     }
 }
