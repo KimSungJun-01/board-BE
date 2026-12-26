@@ -1,5 +1,5 @@
 # 1단계: 빌드 (JDK로 소스를 jar로 만든다)
-FROM eclipse-temurin:21-jdk AS build
+FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS build
 WORKDIR /app
 
 COPY gradlew settings.gradle build.gradle ./
