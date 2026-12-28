@@ -52,7 +52,13 @@ public class Post extends BaseTimeEntity {
     }
 
     // save()를 부르지 않아도 트랜잭션이 끝날 때 JPA가 바뀐 값을 UPDATE한다 (변경 감지)
-    public void increaseViewCount() {
-        this.viewCount++;
+    public void update(String title, String content) {
+        this.title = title;
+        this.content = content;
+    }
+
+    // 행을 지우지 않고 삭제 시각만 기록한다 (soft delete)
+    public void delete() {
+        this.deletedAt = LocalDateTime.now();
     }
 }

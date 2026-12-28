@@ -3,9 +3,11 @@ package com.board.post.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -16,6 +18,7 @@ import com.board.post.dto.PostCreateRequest;
 import com.board.post.dto.PostCreateResponse;
 import com.board.post.dto.PostDetailResponse;
 import com.board.post.dto.PostListItemResponse;
+import com.board.post.dto.PostUpdateRequest;
 import com.board.post.service.PostService;
 
 import jakarta.validation.Valid;
@@ -49,5 +52,20 @@ public class PostController {
     @GetMapping("/posts/{postId}")
     public ResponseEntity<PostDetailResponse> getPost(@PathVariable Long postId) {
         return ResponseEntity.ok(postService.getPost(postId));
+    }
+
+    @PutMapping("/posts/{postId}")
+    public ResponseEntity<Void> update(
+            @PathVariable Long postId,
+            @AuthenticationPrincipal Long memberId,
+            @Valid @RequestBody PostUpdateRequest request) {
+        postService.update(postId, memberId, request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/posts/{postId}")
+    public ResponseEntity<Void> delete(@PathVariable Long postId, @AuthenticationPrincipal Long memberId) {
+        postService.delete(postId, memberId);
+        return ResponseEntity.noContent().build();
     }
 }
