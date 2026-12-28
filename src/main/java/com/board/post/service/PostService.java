@@ -1,11 +1,22 @@
 package com.board.post.service;
 
+import java.util.Set;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.board.common.dto.PageResponse;
+import com.board.common.exception.BusinessException;
+import com.board.common.exception.CommonErrorCode;
+import com.board.member.MemberQueryApi;
 import com.board.post.domain.Gallery;
 import com.board.post.domain.Post;
 import com.board.post.dto.PostCreateRequest;
+import com.board.post.dto.PostDetailResponse;
+import com.board.post.dto.PostListItemResponse;
+import com.board.post.exception.PostErrorCode;
 import com.board.post.repository.PostRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -15,13 +26,39 @@ import lombok.RequiredArgsConstructor;
 @Transactional(readOnly = true)
 public class PostService {
 
+    private static final Set<Integer> ALLOWED_PAGE_SIZES = Set.of(30, 50, 100);
+
     private final PostRepository postRepository;
     private final GalleryService galleryService;
+    private final MemberQueryApi memberQueryApi;
 
     @Transactional
     public Long write(String galleryCode, Long memberId, PostCreateRequest request) {
         Gallery gallery = galleryService.findByCode(galleryCode);
         Post post = Post.create(gallery, memberId, request.title(), request.content());
         return postRepository.save(post).getId();
+    }
+
+    public PageResponse<PostListItemResponse> getPosts(String galleryCode, int page, int size) {
+        if (page < 1 || !ALLOWED_PAGE_SIZES.contains(size)) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT);
+        }
+        Gallery gallery = galleryService.findByCode(galleryCode);
+
+        // API는 1페이지부터, Spring은 0페이지부터 센다
+        Page<Post> posts = postRepository.findByGalleryAndDeletedAtIsNullOrderByIdDesc(
+                gallery, PageRequest.of(page - 1, size));
+
+        return PageResponse.from(posts.map(post ->
+                PostListItemResponse.from(post, memberQueryApi.getNickname(post.getMemberId()))));
+    }
+
+    // 조회수를 올리므로 쓰기 트랜잭션
+    @Transactional
+    public PostDetailResponse getPost(Long postId) {
+        Post post = postRepository.findByIdAndDeletedAtIsNull(postId)
+                .orElseThrow(() -> new BusinessException(PostErrorCode.POST_NOT_FOUND));
+        post.increaseViewCount();
+        return PostDetailResponse.from(post, memberQueryApi.getNickname(post.getMemberId()));
     }
 }

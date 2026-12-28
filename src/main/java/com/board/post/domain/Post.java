@@ -50,4 +50,9 @@ public class Post extends BaseTimeEntity {
         post.content = content;
         return post;
     }
+
+    // save()를 부르지 않아도 트랜잭션이 끝날 때 JPA가 바뀐 값을 UPDATE한다 (변경 감지)
+    public void increaseViewCount() {
+        this.viewCount++;
+    }
 }

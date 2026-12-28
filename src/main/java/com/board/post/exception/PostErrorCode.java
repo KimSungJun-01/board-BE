@@ -11,7 +11,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum PostErrorCode implements ErrorCode {
 
-    GALLERY_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 갤러리입니다");
+    GALLERY_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 갤러리입니다"),
+    POST_NOT_FOUND(HttpStatus.NOT_FOUND, "삭제되었거나 존재하지 않는 게시글입니다");
 
     private final HttpStatus status;
     private final String message;
