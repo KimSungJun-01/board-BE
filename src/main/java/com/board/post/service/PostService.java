@@ -16,6 +16,7 @@ import com.board.post.domain.Post;
 import com.board.post.dto.PostCreateRequest;
 import com.board.post.dto.PostDetailResponse;
 import com.board.post.dto.PostListItemResponse;
+import com.board.post.dto.PostUpdateRequest;
 import com.board.post.exception.PostErrorCode;
 import com.board.post.repository.PostRepository;
 
@@ -56,9 +57,32 @@ public class PostService {
     // 조회수를 올리므로 쓰기 트랜잭션
     @Transactional
     public PostDetailResponse getPost(Long postId) {
+        // 조회수를 먼저 올린 뒤 글을 읽는다. 순서를 바꾸면 읽어 둔 Post의 viewCount가 올리기 전 값이다
+        postRepository.increaseViewCount(postId);
         Post post = postRepository.findByIdAndDeletedAtIsNull(postId)
                 .orElseThrow(() -> new BusinessException(PostErrorCode.POST_NOT_FOUND));
-        post.increaseViewCount();
         return PostDetailResponse.from(post, memberQueryApi.getNickname(post.getMemberId()));
+    }
+
+    @Transactional
+    public void update(Long postId, Long memberId, PostUpdateRequest request) {
+        Post post = findOwnPost(postId, memberId);
+        post.update(request.title(), request.content());
+    }
+
+    @Transactional
+    public void delete(Long postId, Long memberId) {
+        Post post = findOwnPost(postId, memberId);
+        post.delete();
+    }
+
+    // 글이 있는지(404) 먼저 보고, 그다음 내 글인지(403) 본다
+    private Post findOwnPost(Long postId, Long memberId) {
+        Post post = postRepository.findByIdAndDeletedAtIsNull(postId)
+                .orElseThrow(() -> new BusinessException(PostErrorCode.POST_NOT_FOUND));
+        if (!post.getMemberId().equals(memberId)) {
+            throw new BusinessException(CommonErrorCode.FORBIDDEN);
+        }
+        return post;
     }
 }
