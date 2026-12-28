@@ -1,0 +1,35 @@
+package com.board.post.controller;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.board.post.dto.PostCreateRequest;
+import com.board.post.dto.PostCreateResponse;
+import com.board.post.service.PostService;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api")
+@RequiredArgsConstructor
+public class PostController {
+
+    private final PostService postService;
+
+    // 작성자는 요청 본문이 아니라 토큰(필터가 넣어 둔 principal)에서 꺼낸다
+    @PostMapping("/galleries/{code}/posts")
+    public ResponseEntity<PostCreateResponse> write(
+            @PathVariable String code,
+            @AuthenticationPrincipal Long memberId,
+            @Valid @RequestBody PostCreateRequest request) {
+        Long id = postService.write(code, memberId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new PostCreateResponse(id));
+    }
+}
