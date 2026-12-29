@@ -52,4 +52,8 @@ public class Comment extends BaseTimeEntity {
     public boolean isReply() {
         return parent != null;
     }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
 }

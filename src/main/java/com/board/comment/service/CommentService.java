@@ -1,13 +1,20 @@
 package com.board.comment.service;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.board.comment.domain.Comment;
 import com.board.comment.dto.CommentCreateRequest;
+import com.board.comment.dto.CommentResponse;
 import com.board.comment.exception.CommentErrorCode;
 import com.board.comment.repository.CommentRepository;
 import com.board.common.exception.BusinessException;
+import com.board.member.MemberQueryApi;
 import com.board.post.PostQueryApi;
 
 import lombok.RequiredArgsConstructor;
@@ -19,6 +26,7 @@ public class CommentService {
 
     private final CommentRepository commentRepository;
     private final PostQueryApi postQueryApi;
+    private final MemberQueryApi memberQueryApi;
 
     @Transactional
     public Long write(Long postId, Long memberId, CommentCreateRequest request) {
@@ -28,6 +36,43 @@ public class CommentService {
         Comment parent = request.parentId() == null ? null : findParent(postId, request.parentId());
         Comment comment = Comment.create(postId, parent, memberId, request.content());
         return commentRepository.save(comment).getId();
+    }
+
+    // DB에서는 평평하게 한 번에 꺼내고, 코드에서 댓글 아래에 대댓글을 묶는다
+    public List<CommentResponse> getComments(Long postId) {
+        if (!postQueryApi.exists(postId)) {
+            throw new BusinessException(CommentErrorCode.POST_NOT_FOUND);
+        }
+        List<Comment> comments = commentRepository.findByPostIdOrderByIdAsc(postId);
+
+        // ① 살아 있는 대댓글을 부모 댓글 번호별로 모은다. 예: { 1 → [2, 5] }
+        //    getParent()는 LAZY 프록시지만 getId()는 이미 알고 있어서 부모를 다시 조회하지 않는다
+        Map<Long, List<CommentResponse>> repliesByParentId = new HashMap<>();
+        for (Comment comment : comments) {
+            if (comment.isReply() && !comment.isDeleted()) {
+                repliesByParentId
+                        .computeIfAbsent(comment.getParent().getId(), parentId -> new ArrayList<>())
+                        .add(toResponse(comment, List.of()));
+            }
+        }
+
+        // ② 댓글마다 대댓글을 붙인다. 삭제됐는데 대댓글도 없는 댓글은 뺀다
+        List<CommentResponse> result = new ArrayList<>();
+        for (Comment comment : comments) {
+            if (comment.isReply()) {
+                continue;
+            }
+            List<CommentResponse> replies = repliesByParentId.getOrDefault(comment.getId(), List.of());
+            if (comment.isDeleted() && replies.isEmpty()) {
+                continue;
+            }
+            result.add(toResponse(comment, replies));
+        }
+        return result;
+    }
+
+    private CommentResponse toResponse(Comment comment, List<CommentResponse> replies) {
+        return CommentResponse.of(comment, memberQueryApi.getNickname(comment.getMemberId()), replies);
     }
 
     // 대댓글을 달 부모 댓글: 이 글의 삭제되지 않은 댓글이어야 하고, 대댓글이면 안 된다
