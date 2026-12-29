@@ -1,5 +1,7 @@
 package com.board.post.controller;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -49,6 +51,12 @@ public class PostController {
             @RequestParam(defaultValue = "title_content") String searchType,
             @RequestParam(required = false) String keyword) {
         return ResponseEntity.ok(postService.getPosts(code, page, size, searchType, keyword));
+    }
+
+    @GetMapping("/posts/popular")
+    public ResponseEntity<List<PostListItemResponse>> getPopularPosts(
+            @RequestParam(defaultValue = "10") int limit) {
+        return ResponseEntity.ok(postService.getPopularPosts(limit));
     }
 
     @GetMapping("/posts/{postId}")
