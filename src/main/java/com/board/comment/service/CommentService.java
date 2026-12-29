@@ -78,6 +78,13 @@ public class CommentService {
         comment.delete();
     }
 
+    // 글이 삭제됐을 때: 그 글의 살아 있는 댓글·대댓글을 모두 삭제 처리한다 (변경 감지)
+    // 이미 삭제된 댓글은 조회하지 않으므로 삭제 시각이 덮어써지지 않는다
+    @Transactional
+    public void deleteAllByPostId(Long postId) {
+        commentRepository.findByPostIdAndDeletedAtIsNull(postId).forEach(Comment::delete);
+    }
+
     // 댓글이 있는지(404) 먼저 보고, 그다음 내 댓글인지(403) 본다
     private Comment findOwnComment(Long commentId, Long memberId) {
         Comment comment = commentRepository.findByIdAndDeletedAtIsNull(commentId)
