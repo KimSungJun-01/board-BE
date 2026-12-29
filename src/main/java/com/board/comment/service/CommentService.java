@@ -14,6 +14,7 @@ import com.board.comment.dto.CommentResponse;
 import com.board.comment.exception.CommentErrorCode;
 import com.board.comment.repository.CommentRepository;
 import com.board.common.exception.BusinessException;
+import com.board.common.exception.CommonErrorCode;
 import com.board.member.MemberQueryApi;
 import com.board.post.PostQueryApi;
 
@@ -69,6 +70,22 @@ public class CommentService {
             result.add(toResponse(comment, replies));
         }
         return result;
+    }
+
+    @Transactional
+    public void delete(Long commentId, Long memberId) {
+        Comment comment = findOwnComment(commentId, memberId);
+        comment.delete();
+    }
+
+    // 댓글이 있는지(404) 먼저 보고, 그다음 내 댓글인지(403) 본다
+    private Comment findOwnComment(Long commentId, Long memberId) {
+        Comment comment = commentRepository.findByIdAndDeletedAtIsNull(commentId)
+                .orElseThrow(() -> new BusinessException(CommentErrorCode.COMMENT_NOT_FOUND));
+        if (!comment.getMemberId().equals(memberId)) {
+            throw new BusinessException(CommonErrorCode.FORBIDDEN);
+        }
+        return comment;
     }
 
     private CommentResponse toResponse(Comment comment, List<CommentResponse> replies) {

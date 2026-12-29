@@ -56,4 +56,9 @@ public class Comment extends BaseTimeEntity {
     public boolean isDeleted() {
         return deletedAt != null;
     }
+
+    // 행을 지우지 않고 삭제 시각만 기록한다 (soft delete). 대댓글은 건드리지 않는다
+    public void delete() {
+        this.deletedAt = LocalDateTime.now();
+    }
 }
