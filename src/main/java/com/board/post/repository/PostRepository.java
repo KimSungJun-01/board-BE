@@ -38,6 +38,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     Optional<Post> findByIdAndDeletedAtIsNull(Long id);
 
+    // 다른 모듈(comment)이 PostQueryApi로 글이 있는지 물을 때
+    boolean existsByIdAndDeletedAtIsNull(Long id);
+
     // 인기글: 모든 갤러리에서 삭제되지 않은 글을 조회수순으로, 같으면 최신순으로 limit개
     List<Post> findByDeletedAtIsNullOrderByViewCountDescIdDesc(Limit limit);
 
