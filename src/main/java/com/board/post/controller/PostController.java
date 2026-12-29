@@ -45,8 +45,10 @@ public class PostController {
     public ResponseEntity<PageResponse<PostListItemResponse>> getPosts(
             @PathVariable String code,
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "50") int size) {
-        return ResponseEntity.ok(postService.getPosts(code, page, size));
+            @RequestParam(defaultValue = "50") int size,
+            @RequestParam(defaultValue = "title_content") String searchType,
+            @RequestParam(required = false) String keyword) {
+        return ResponseEntity.ok(postService.getPosts(code, page, size, searchType, keyword));
     }
 
     @GetMapping("/posts/{postId}")

@@ -4,6 +4,7 @@ import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +14,7 @@ import com.board.common.exception.CommonErrorCode;
 import com.board.member.MemberQueryApi;
 import com.board.post.domain.Gallery;
 import com.board.post.domain.Post;
+import com.board.post.domain.PostSearchType;
 import com.board.post.dto.PostCreateRequest;
 import com.board.post.dto.PostDetailResponse;
 import com.board.post.dto.PostListItemResponse;
@@ -40,18 +42,38 @@ public class PostService {
         return postRepository.save(post).getId();
     }
 
-    public PageResponse<PostListItemResponse> getPosts(String galleryCode, int page, int size) {
+    public PageResponse<PostListItemResponse> getPosts(
+            String galleryCode, int page, int size, String searchType, String keyword) {
         if (page < 1 || !ALLOWED_PAGE_SIZES.contains(size)) {
             throw new BusinessException(CommonErrorCode.INVALID_INPUT);
         }
+        PostSearchType type = PostSearchType.from(searchType);
         Gallery gallery = galleryService.findByCode(galleryCode);
 
         // API는 1페이지부터, Spring은 0페이지부터 센다
-        Page<Post> posts = postRepository.findByGalleryAndDeletedAtIsNullOrderByIdDesc(
-                gallery, PageRequest.of(page - 1, size));
+        Page<Post> posts = search(gallery, type, keyword, PageRequest.of(page - 1, size));
 
         return PageResponse.from(posts.map(post ->
                 PostListItemResponse.from(post, memberQueryApi.getNickname(post.getMemberId()))));
+    }
+
+    private Page<Post> search(Gallery gallery, PostSearchType type, String keyword, Pageable pageable) {
+        if (keyword == null || keyword.isBlank()) {
+            return postRepository.findByGalleryAndDeletedAtIsNullOrderByIdDesc(gallery, pageable);
+        }
+        String word = keyword.strip();
+        return switch (type) {
+            case TITLE -> postRepository.findByGalleryAndDeletedAtIsNullAndTitleContainingOrderByIdDesc(
+                    gallery, word, pageable);
+            case CONTENT -> postRepository.findByGalleryAndDeletedAtIsNullAndContentContainingOrderByIdDesc(
+                    gallery, word, pageable);
+            case TITLE_CONTENT -> postRepository.searchByTitleOrContent(gallery, word, pageable);
+            // 닉네임 → 회원 번호를 member 모듈에 물어본 뒤, 그 회원의 글을 찾는다. 없는 닉네임이면 빈 목록
+            case AUTHOR -> memberQueryApi.findIdByNickname(word)
+                    .map(memberId -> postRepository.findByGalleryAndMemberIdAndDeletedAtIsNullOrderByIdDesc(
+                            gallery, memberId, pageable))
+                    .orElseGet(() -> Page.empty(pageable));
+        };
     }
 
     // 조회수를 올리므로 쓰기 트랜잭션
