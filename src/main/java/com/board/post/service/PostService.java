@@ -3,6 +3,7 @@ package com.board.post.service;
 import java.util.List;
 import java.util.Set;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -21,6 +22,7 @@ import com.board.post.dto.PostCreateRequest;
 import com.board.post.dto.PostDetailResponse;
 import com.board.post.dto.PostListItemResponse;
 import com.board.post.dto.PostUpdateRequest;
+import com.board.post.event.PostDeletedEvent;
 import com.board.post.exception.PostErrorCode;
 import com.board.post.repository.PostRepository;
 
@@ -37,6 +39,7 @@ public class PostService {
     private final PostRepository postRepository;
     private final GalleryService galleryService;
     private final MemberQueryApi memberQueryApi;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public Long write(String galleryCode, Long memberId, PostCreateRequest request) {
@@ -108,6 +111,8 @@ public class PostService {
     public void delete(Long postId, Long memberId) {
         Post post = findOwnPost(postId, memberId);
         post.delete();
+        // 글이 삭제됐다고 알리기만 한다. 댓글 정리는 듣는 쪽(comment 모듈)이 한다
+        eventPublisher.publishEvent(new PostDeletedEvent(postId));
     }
 
     // 글이 있는지(404) 먼저 보고, 그다음 내 글인지(403) 본다
