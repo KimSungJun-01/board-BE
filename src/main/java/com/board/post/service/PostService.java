@@ -1,7 +1,9 @@
 package com.board.post.service;
 
+import java.util.List;
 import java.util.Set;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -30,6 +32,7 @@ import lombok.RequiredArgsConstructor;
 public class PostService {
 
     private static final Set<Integer> ALLOWED_PAGE_SIZES = Set.of(30, 50, 100);
+    private static final int MAX_POPULAR_LIMIT = 10;
 
     private final PostRepository postRepository;
     private final GalleryService galleryService;
@@ -74,6 +77,15 @@ public class PostService {
                             gallery, memberId, pageable))
                     .orElseGet(() -> Page.empty(pageable));
         };
+    }
+
+    public List<PostListItemResponse> getPopularPosts(int limit) {
+        if (limit < 1 || limit > MAX_POPULAR_LIMIT) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT);
+        }
+        return postRepository.findByDeletedAtIsNullOrderByViewCountDescIdDesc(Limit.of(limit)).stream()
+                .map(post -> PostListItemResponse.from(post, memberQueryApi.getNickname(post.getMemberId())))
+                .toList();
     }
 
     // 조회수를 올리므로 쓰기 트랜잭션

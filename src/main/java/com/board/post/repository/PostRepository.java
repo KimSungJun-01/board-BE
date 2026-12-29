@@ -1,7 +1,9 @@
 package com.board.post.repository;
 
+import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -35,6 +37,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             Gallery gallery, Long memberId, Pageable pageable);
 
     Optional<Post> findByIdAndDeletedAtIsNull(Long id);
+
+    // 인기글: 모든 갤러리에서 삭제되지 않은 글을 조회수순으로, 같으면 최신순으로 limit개
+    List<Post> findByDeletedAtIsNullOrderByViewCountDescIdDesc(Limit limit);
 
     // 조회수만 DB에서 직접 올린다. Entity를 거치지 않아 @LastModifiedDate(updated_at)가 바뀌지 않는다
     @Modifying
