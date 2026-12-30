@@ -5,7 +5,7 @@ import java.util.List;
 
 import com.board.post.domain.Post;
 
-// commentCount(04. 댓글), recommendCount(추천), hasImage·images(05. 이미지)는 기능이 생기기 전까지 고정값
+// commentCount(04. 댓글), recommendCount(추천)는 기능이 생기기 전까지 고정값
 public record PostDetailResponse(
         Long id,
         String galleryCode,
@@ -17,12 +17,12 @@ public record PostDetailResponse(
         int viewCount,
         int recommendCount,
         boolean hasImage,
-        List<Object> images,
+        List<PostImageResponse> images,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
 
-    public static PostDetailResponse from(Post post, String authorNickname) {
+    public static PostDetailResponse from(Post post, String authorNickname, List<PostImageResponse> images) {
         return new PostDetailResponse(
                 post.getId(),
                 post.getGallery().getCode(),
@@ -33,8 +33,8 @@ public record PostDetailResponse(
                 0,
                 post.getViewCount(),
                 0,
-                false,
-                List.of(),
+                !images.isEmpty(),
+                images,
                 post.getCreatedAt(),
                 post.getUpdatedAt());
     }

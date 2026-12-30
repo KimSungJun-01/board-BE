@@ -3,10 +3,12 @@ package com.board.post.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -34,11 +36,12 @@ public class PostController {
     private final PostService postService;
 
     // 작성자는 요청 본문이 아니라 토큰(필터가 넣어 둔 principal)에서 꺼낸다
-    @PostMapping("/galleries/{code}/posts")
+    // 글자와 파일을 함께 받으려고 JSON(@RequestBody) 대신 multipart/form-data(@ModelAttribute)로 받는다
+    @PostMapping(value = "/galleries/{code}/posts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PostCreateResponse> write(
             @PathVariable String code,
             @AuthenticationPrincipal Long memberId,
-            @Valid @RequestBody PostCreateRequest request) {
+            @Valid @ModelAttribute PostCreateRequest request) {
         Long id = postService.write(code, memberId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(new PostCreateResponse(id));
     }
