@@ -9,9 +9,21 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+  # 파일 업로드 크기 제한 (기본은 1MB). 넘으면 Spring이 413으로 막는다
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 110MB
+
   jpa:
     hibernate:
         ddl-auto: validate
+
+# 이미지 저장소. 자격 증명은 여기 두지 않는다 (로컬: ~/.aws, EC2: IAM 역할)
+storage:
+  s3:
+    bucket: ${S3_BUCKET}
+    region: ap-northeast-2
 
 auth:
   jwt-secret: ${JWT_SECRET}
