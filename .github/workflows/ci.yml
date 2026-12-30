@@ -26,6 +26,8 @@ jobs:
       DB_USERNAME: root
       DB_PASSWORD: test
       JWT_SECRET: ci-test-secret-key-must-be-at-least-32-bytes
+      # 앱이 뜨는지만 확인하므로 가짜 이름이면 된다 (S3Client는 만들 때 접속하지 않음)
+      S3_BUCKET: ci-dummy-bucket
 
     steps:
       - name: 코드 받기
